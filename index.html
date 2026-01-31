@@ -1,0 +1,150 @@
+<!DOCTYPE html>
+<html lang="ta">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Lead Content Generator</title>
+    <style>
+        :root { --whatsapp-green: #25d366; --dark-green: #075e54; --light-gray: #f0f2f5; }
+        body { font-family: 'Helvetica Neue', Arial, sans-serif; background-color: #e5ddd5; display: flex; justify-content: center; align-items: center; min-height: 100vh; margin: 0; padding: 20px; }
+        .container { background: white; padding: 30px; border-radius: 15px; box-shadow: 0 10px 25px rgba(0,0,0,0.1); width: 100%; max-width: 500px; }
+        h2 { color: var(--dark-green); text-align: center; margin-top: 0; }
+        .form-group { margin-bottom: 20px; }
+        label { display: block; margin-bottom: 8px; font-weight: bold; color: #555; }
+        input { width: 100%; padding: 12px; border: 2px solid #ddd; border-radius: 8px; box-sizing: border-box; font-size: 16px; outline: none; }
+        input:focus { border-color: var(--whatsapp-green); }
+        
+        /* Preview Styling */
+        .preview-box { 
+            background-color: var(--light-gray); 
+            padding: 15px; 
+            border-radius: 8px; 
+            border: 1px solid #ddd; 
+            margin-bottom: 20px; 
+            max-height: 250px; 
+            overflow-y: auto; 
+            white-space: pre-wrap; 
+            font-size: 13px; 
+            line-height: 1.5;
+            display: none; /* Hidden by default */
+        }
+        .preview-label { font-size: 12px; color: var(--dark-green); font-weight: bold; margin-bottom: 5px; display: block; }
+
+        button { width: 100%; padding: 15px; background: var(--whatsapp-green); color: white; border: none; border-radius: 8px; font-size: 16px; font-weight: bold; cursor: pointer; transition: 0.3s; }
+        button:hover { background: #128c7e; }
+        button:disabled { background: #ccc; cursor: not-allowed; }
+        #status { text-align: center; margin-top: 15px; font-weight: bold; color: var(--dark-green); }
+        .loading-text { font-size: 14px; color: #888; text-align: center; }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <h2>Lead Content Generator</h2>
+    
+    <div id="loading" class="loading-text">Connecting to Google Sheets...</div>
+
+    <div id="mainContent" style="display:none;">
+        <div class="form-group">
+            <label>Search Ticket ID:</label>
+            <input list="leadList" id="idInput" placeholder="Type or select ID..." oninput="handleSelection()">
+            <datalist id="leadList"></datalist>
+        </div>
+
+        <span class="preview-label" id="previewLabel" style="display:none;">Message Preview:</span>
+        <div id="messagePreview" class="preview-box"></div>
+
+        <button id="copyBtn" onclick="copyFinalText()" disabled>Copy to Clipboard</button>
+        <div id="status"></div>
+    </div>
+</div>
+
+<script>
+    const SCRIPT_URL = "https://script.google.com/macros/s/AKfycbxOSzEQkPR3Y9OvSq7SrfmfKyH2sw1MLxtQ54nA8-LxQZmf13u_qbgV94IsFBHGlaI/exec"; 
+    
+    let sheetData = [];
+    let selectedEntry = null;
+
+    async function init() {
+        try {
+            const response = await fetch(SCRIPT_URL);
+            sheetData = await response.json();
+            
+            const list = document.getElementById('leadList');
+            sheetData.forEach(item => {
+                let opt = document.createElement('option');
+                opt.value = item.id;
+                opt.textContent = item.name;
+                list.appendChild(opt);
+            });
+
+            document.getElementById('loading').style.display = 'none';
+            document.getElementById('mainContent').style.display = 'block';
+        } catch (err) {
+            document.getElementById('loading').innerText = "Error: Could not load data.";
+            console.error(err);
+        }
+    }
+
+    // This function formats the text template
+    function generateMessage(data) {
+        return `வணக்கம்,
+
+நான் சுகிர் RIPBOOK சார்பாக **அமரர் ${data.name} ** அவர்களுக்காக எங்களது பிரத்யேக சேவையான **${data.year}ம்** ஆண்டு நினைவஞ்சலியின் மாதிரியை உங்கள் பார்வைக்காக தயார் செய்துள்ளோம். கீழே உள்ள இணைப்பினை கிளிக் செய்து பார்வையிடலாம்.
+
+###**இணைப்பு: ${data.link}**
+
+நினைவஞ்சலியை லங்காஸ்ரீ(https://www.lankasri.com/), ரிப்புக்(https://www.ripbook.com/), ஐபிசி தமிழ்(https://www.ibctamil.com/) மற்றும் லங்காஸ்ரீ-இன் பிற இணையதளங்களிலும் மிகவும் குறைக்கப்பட்ட விலையில்(Best Offer Price) பிரசுரிக்கலாம்.
+
+மேலும் இந்த நினைவஞ்சலி RIPBOOK-இல் வாழ்நாள் பதிவாக(Lifetime Record)-ஆக சேமிக்கப்படும்.
+
+விலைப்பட்டியல் இணைப்பு(Payment Page) : https://ripbook.com/pricing/remembrance
+நன்றி - RIPBOOK
+தொடர்புகளுக்கு
+
++44 203 137 6284 UK
++1 929 588 7806 US
++1 437 887 2534 Canada
++41 315 282 633 Swiss
++33 182 888604 France
++61 272 018 726 Australia
++49 231 2240 1053 Germany`;
+    }
+
+    function handleSelection() {
+        const val = document.getElementById('idInput').value;
+        selectedEntry = sheetData.find(row => row.id == val);
+        
+        const previewBox = document.getElementById('messagePreview');
+        const previewLabel = document.getElementById('previewLabel');
+        const copyBtn = document.getElementById('copyBtn');
+
+        if (selectedEntry) {
+            const fullText = generateMessage(selectedEntry);
+            previewBox.innerText = fullText;
+            previewBox.style.display = 'block';
+            previewLabel.style.display = 'block';
+            copyBtn.disabled = false;
+        } else {
+            previewBox.style.display = 'none';
+            previewLabel.style.display = 'none';
+            copyBtn.disabled = true;
+        }
+    }
+
+    function copyFinalText() {
+        if (!selectedEntry) return;
+        const message = generateMessage(selectedEntry);
+
+        navigator.clipboard.writeText(message).then(() => {
+            const status = document.getElementById('status');
+            status.innerText = "Copied Successfully! ✅";
+            setTimeout(() => { status.innerText = ""; }, 3000);
+        });
+    }
+
+    init();
+</script>
+
+</body>
+</html>
